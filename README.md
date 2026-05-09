@@ -1,36 +1,76 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# AppShelf
 
-## Getting Started
+> Your private mobile-first launcher for every app you build.
 
-First, run the development server:
+AppShelf is a personal app dashboard. Add apps you've deployed (anywhere — Vercel, Fly, Render, your own VPS), give them an icon, and install them on your phone via Add-to-Home-Screen. One clean place to organize and access the long tail of small apps you build.
+
+**Status:** Phase 1 (manual URL apps + dashboard + PWA installer). Phases 2-4 (GitHub import, Vercel deploy API, AI spec assistant, true private auth-walling) are planned.
+
+## Stack
+
+- Next.js 16 (App Router) + TypeScript + Tailwind v4 + shadcn/ui
+- Supabase Auth + Postgres (RLS) + Storage
+- Hosted on Vercel; runs locally on port **3009** via Forge Portal launcher
+
+## Local setup
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+# 1. Install deps
+npm install
+
+# 2. Create a Supabase project at https://supabase.com
+#    Copy the URL + anon key into .env.local
+cp .env.local.example .env.local
+
+# 3. Apply the schema. Either:
+#    a) Copy supabase/migrations/0001_init.sql into the SQL editor and run, OR
+#    b) Use the Supabase CLI:
+#       supabase link --project-ref <ref>
+#       supabase db push
+
+# 4. Run
+./start.sh    # macOS / Linux
+start.bat     # Windows
+# → http://localhost:3009
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## What's in Phase 1
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- Email/password auth (sign up, log in, reset)
+- Mobile-first dashboard with search + filter chips
+- Add-app wizard (manual URL only)
+- Per-app icon upload (resized server-side to 512×512)
+- App detail page with Overview / PWA / Settings tabs
+- Per-app dynamic PWA manifest at `/apps/<slug>/manifest.json`
+- Add-to-Home-Screen guide with QR code
+- Archive + delete
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Privacy notes (read this)
 
-## Learn More
+The `privacy_status` field on each app is **metadata only** in Phase 1. A "Link-only" app's deployed URL is still reachable by anyone who knows it. Phase 4 ships a real auth proxy. Don't store secrets behind unlisted apps.
 
-To learn more about Next.js, take a look at the following resources:
+## Repo layout
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```
+app/
+  (auth)/             auth pages
+  (dashboard)/        protected pages — dashboard + apps
+  api/icons/upload/   sharp-resized icon upload
+  apps/[slug]/manifest.json/  dynamic per-app PWA manifest
+  auth/callback       supabase email-confirmation callback
+components/           ui primitives (shadcn) + app components
+lib/
+  supabase/           ssr client/server/proxy helpers
+  actions/            server actions
+  db/queries.ts       typed db helpers
+  types.ts
+supabase/
+  migrations/0001_init.sql
+docs/                 design doc + phase-2 stub
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Roadmap
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **Phase 2:** GitHub OAuth + Vercel deployment via user-provided personal token
+- **Phase 3:** Anthropic Claude AI spec generator (briefs, schemas, manifests)
+- **Phase 4:** Real privacy via auth-walled proxy + invite-based sharing
